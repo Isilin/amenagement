@@ -63,6 +63,14 @@ const ago = (date: string) => {
   return `le ${new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
 };
 
+/** "Nouveau plan", then "Nouveau plan 2": two plans never look the same. */
+const freeName = (plans: ReadonlyArray<PlanSummary>, wanted: string) => {
+  const taken = new Set(plans.map(({ name }) => name));
+  let name = wanted;
+  for (let i = 2; taken.has(name); i++) name = `${wanted} ${i}`;
+  return name;
+};
+
 const problem = () =>
   toast('Le serveur ne répond pas. Réessayez dans un instant.');
 
@@ -133,7 +141,7 @@ export const PlanList = ({ email }: { readonly email: string }) => {
 
   const start = (name: string, document: PlanDocument) =>
     create.mutate(
-      { name, document },
+      { name: freeName(plans ?? [], name), document },
       {
         onSuccess: ({ id }) =>
           navigate({ to: '/plans/$planId', params: { planId: id } }),
@@ -149,7 +157,7 @@ export const PlanList = ({ email }: { readonly email: string }) => {
     const document = readPlanFile(await chosen.text());
     if (document) {
       start(
-        chosen.name.replace(/\.[^.]*$/, '').slice(0, 80) || 'Plan',
+        chosen.name.replace(/\.[^.]*$/, '').slice(0, 70) || 'Plan',
         document,
       );
     } else {
