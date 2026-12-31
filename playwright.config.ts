@@ -7,8 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
  * (`pnpm exec playwright install chromium`), or PLAYWRIGHT_CHANNEL=msedge to
  * use the one of the computer.
  */
-const API_PORT = 3101;
-const WEB_PORT = 4173;
+const API_PORT = 3111;
+const WEB_PORT = 4183;
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL;
 const isCI = Boolean(process.env.CI);
 
@@ -35,14 +35,14 @@ export default defineConfig({
       command: 'vpx server/local.ts',
       url: `http://localhost:${API_PORT}/api/health`,
       env: { PORT: String(API_PORT), DATA_DIR: 'memory' },
-      reuseExistingServer: !isCI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {
       command: `vp build && vp preview --port ${WEB_PORT} --strictPort`,
       url: `http://localhost:${WEB_PORT}`,
       env: { API_PROXY_TARGET: `http://localhost:${API_PORT}` },
-      reuseExistingServer: !isCI,
+      reuseExistingServer: false,
       timeout: 180_000,
     },
   ],

@@ -67,3 +67,17 @@
   translate: -50%;
   pointer-events: none;
 }
+
+/* Two fingers zoom there: the plan keeps the space. */
+@media (max-width: 900px) and (pointer: coarse) {
+  .zoom button:not(:last-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .compass {
+    width: 36px;
+    height: 36px;
+  }
+}

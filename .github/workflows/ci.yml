@@ -38,6 +38,10 @@ jobs:
       - name: Check (format, lint, types)
         run: vp check
 
+      # openapi.json and the client of the front come from the routes.
+      - name: Generated API client is up to date
+        run: pnpm api:generate && git diff --exit-code
+
       - name: Tests
         run: vp test run
 
@@ -48,7 +52,7 @@ jobs:
         run: vp pack
 
   # End to end (Playwright): the built front against the real API on an
-  # in-memory Postgres (server/local-pglite.ts), nothing else to provision.
+  # in-memory Postgres (server/local.ts), nothing else to provision.
   e2e:
     runs-on: ubuntu-latest
     permissions:
@@ -77,7 +81,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # The production image builds and serves the app (front, API docs, health).
+  # The production image builds and serves the app (front, API, health).
   image:
     runs-on: ubuntu-latest
     permissions:
@@ -104,21 +108,18 @@ jobs:
           docker run -d --name app -p 3000:3000 \
             -e DATABASE_URL=postgres://ci:ci@127.0.0.1:9/ci \
             -e DB_MIGRATE=0 \
-            -e DC_AUTH_CLIENT_ID=ci -e DC_AUTH_CLIENT_SECRET=ci \
-            -e DC_AUTH_SECRET=ci-secret-of-at-least-32-characters \
             amenagement:ci
           for _ in $(seq 1 30); do
-            curl -sf -o /dev/null http://127.0.0.1:3000/api/docs && break
+            curl -sf -o /dev/null http://127.0.0.1:3000/ && break
             sleep 1
           done
           curl -sf http://127.0.0.1:3000/ | grep -q '<div id="root"'
-          curl -sf http://127.0.0.1:3000/programmes | grep -q '<div id="root"'
-          curl -sf http://127.0.0.1:3000/api/openapi.json | grep -q 'DC DeepDive API'
+          curl -sf http://127.0.0.1:3000/plans/some-plan | grep -q '<div id="root"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health)" = 503
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/assets/missing.js)" = 404
 
-      # Real Postgres 18, provisioned like forge-pg (server/db/README.md: the
-      # application role is not a superuser, ICU collation): the container
+      # Real Postgres 18, provisioned like forge-pg (the application
+      # role is not a superuser, ICU collation): the container
       # migrates it at startup by default (DB_MIGRATE=1 in the image, as on
       # forge), then serves.
       - name: Smoke test with Postgres 18
@@ -136,15 +137,10 @@ jobs:
           # transaction of a multi-statement -c.
           docker exec pg psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE amenagement_app LOGIN PASSWORD 'ci'" \
-            -c "CREATE ROLE anon NOLOGIN NOINHERIT" \
-            -c "CREATE ROLE authenticated NOLOGIN NOINHERIT" \
-            -c "GRANT anon, authenticated TO amenagement_app" \
             -c "CREATE DATABASE amenagement OWNER amenagement_app LOCALE_PROVIDER icu ICU_LOCALE 'en-US' LOCALE 'en_US.utf8' TEMPLATE template0" \
             -c "REVOKE CONNECT ON DATABASE amenagement FROM PUBLIC"
           docker run -d --name app-pg --network ci -p 3001:3000 \
             -e DATABASE_URL=postgres://amenagement_app:ci@pg:5432/amenagement \
-            -e DC_AUTH_CLIENT_ID=ci -e DC_AUTH_CLIENT_SECRET=ci \
-            -e DC_AUTH_SECRET=ci-secret-of-at-least-32-characters \
             amenagement:ci
           for _ in $(seq 1 30); do
             curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
@@ -158,11 +154,9 @@ jobs:
             sleep 1
           done
           docker logs app-pg 2>&1 | grep -q 'Database up to date'
-          # Sign-in goes through dc-auth (not reached from CI): the session
-          # guard answers 401 and dc-auth's routes are mounted (a back-channel
-          # logout without token is refused before any call to dc-auth).
+          # Nobody is signed in, and Google is not configured here.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/auth/me)" = 401
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3001/api/auth/backchannel-logout)" = 400
+          curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:3001/api/auth/login | grep -q 'erreur=config'
 
       - name: Container logs
         if: always()
