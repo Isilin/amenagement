@@ -216,7 +216,8 @@ export const select = (selection: Selection | null, quiet = false) =>
   );
 
 export const setTool = (tool: Tool) => set({ tool });
-export const setView = (view: View) => set({ view });
+/** The plan gets another size on screen: it is fitted again. */
+export const setView = (view: View) => set({ view, viewport: null });
 export const setLinked = (linked: boolean) => set({ linked });
 export const setViewport = (viewport: Viewport | null) => set({ viewport });
 export const toggleOverlay = (overlay: Overlay, shown: boolean) =>
