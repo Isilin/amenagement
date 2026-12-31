@@ -1,7 +1,8 @@
 name: 'Deploy prod'
 
 # Builds the production image on GitHub Actions (never on forge), pushes it to
-# GHCR, then asks Coolify to pull it and restart the app.
+# GHCR, then asks Coolify to pull it and restart the app. The image applies the
+# pending migrations when it starts.
 #
 # - Called by release-please.yml after each release (ref = the new tag).
 # - Run by hand to deploy or roll back: Actions > Deploy prod > Run workflow,
