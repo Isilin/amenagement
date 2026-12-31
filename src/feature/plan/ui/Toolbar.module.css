@@ -1,0 +1,70 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.end {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.group {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.group button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.group button:hover {
+  background: var(--soft);
+}
+
+.group button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+/* Less room: icons alone, their name in the tooltip. */
+@container stage (max-width: 980px) {
+  .group button svg + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 900px) {
+  .group button {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0 7px;
+  }
+
+  .group button.wide {
+    display: none;
+  }
+}

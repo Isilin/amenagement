@@ -1,0 +1,30 @@
+/* An architect's plan: concrete, black walls, yellow for what is selected. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#d8d8d4, #121211);
+  --panel: light-dark(#ffffff, #1a1a19);
+  --paper: light-dark(#ffffff, #22221f);
+  --paper-out: light-dark(#ecebe6, #232321);
+  --paper-on: light-dark(#fffbd6, #2c2a1c);
+  --soft: light-dark(#f2f2ef, #262624);
+  --ink: light-dark(#111111, #ecebe6);
+  --mute: light-dark(#595954, #a6a59e);
+  --line: light-dark(#d9d9d4, #383835);
+  --control: light-dark(#8b8b85, #6f6f69);
+  --wall: light-dark(#111111, #e6e5df);
+  --furniture: light-dark(#f3f3f0, #2d2d2a);
+  --glass: light-dark(#cfe2ea, #3b5560);
+  --rug: light-dark(#efe9df, #2f2b25);
+  --grid: light-dark(#ecece7, #2b2b28);
+  --accent: #ffe600;
+  --on-accent: #111111;
+  --error: light-dark(#c8241b, #ff6d60);
+  --warning: light-dark(#a35500, #ffb44a);
+  --tip: light-dark(#2c56c9, #95b3ff);
+  --good: light-dark(#2f6b47, #86d6a4);
+  --shadow:
+    0 1px 2px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 40%)),
+    0 8px 24px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 50%));
+  --radius: 8px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}

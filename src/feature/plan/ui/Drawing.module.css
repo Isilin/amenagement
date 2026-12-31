@@ -1,0 +1,348 @@
+/* Strokes keep their width on screen at every zoom. */
+.fill,
+.line,
+.rug,
+.glass,
+.grid,
+.zone,
+.path,
+.missed,
+.leaf,
+.swing,
+.window,
+.frame,
+.handle,
+.measure,
+.bagua,
+.mark,
+.guide,
+.sketch {
+  vector-effect: non-scaling-stroke;
+}
+
+.fill {
+  fill: var(--furniture);
+  stroke: var(--ink);
+  stroke-width: 1.1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.7;
+}
+
+.dark {
+  fill: var(--ink);
+}
+
+.glass {
+  fill: var(--glass);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+
+.rug {
+  fill: var(--rug);
+  stroke: var(--mute);
+  stroke-width: 0.8;
+  stroke-dasharray: 4 3;
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- rooms ---- */
+
+.floor {
+  fill: var(--paper);
+}
+
+.outside {
+  fill: var(--paper-out);
+}
+
+.floorSelected {
+  fill: var(--paper-on);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.wall {
+  fill: var(--wall);
+  pointer-events: none;
+}
+
+.still {
+  pointer-events: none;
+}
+
+.name {
+  fill: var(--ink);
+  font-weight: 800;
+}
+
+.selectable .name {
+  cursor: move;
+}
+
+.details {
+  fill: var(--mute);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* Text stays readable over what it covers. */
+.name,
+.details,
+.measureText,
+.markText {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-linejoin: round;
+}
+
+/* ---- furniture ---- */
+
+.selectable .item {
+  cursor: grab;
+}
+
+.selected {
+  --furniture: var(--accent);
+}
+
+.selected .fill,
+.selected .line,
+.selected .rug,
+.selected .glass {
+  stroke: var(--on-accent);
+}
+
+.selected .rug {
+  fill: var(--accent);
+}
+
+.wrong .fill {
+  stroke: var(--error);
+  stroke-width: 2.4;
+}
+
+.doubtful .fill {
+  stroke: var(--warning);
+  stroke-width: 2;
+}
+
+.itemName {
+  fill: var(--ink);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--furniture);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.itemNameSelected {
+  fill: var(--on-accent);
+  stroke: var(--accent);
+}
+
+.zone {
+  fill: var(--tip);
+  fill-opacity: 0.09;
+  stroke: var(--tip);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.zoneBlocked {
+  fill: var(--error);
+  fill-opacity: 0.16;
+  stroke: var(--error);
+}
+
+/* ---- openings ---- */
+
+.window {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.leaf {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.swing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+}
+
+.opening {
+  fill: transparent;
+}
+
+.selectable .opening {
+  cursor: grab;
+}
+
+.selectable .opening:hover {
+  fill: var(--accent);
+  fill-opacity: 0.45;
+}
+
+.openingSelected,
+.selectable .openingSelected:hover {
+  fill: var(--accent);
+  fill-opacity: 0.75;
+}
+
+.ghost {
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* ---- analysis ---- */
+
+.path {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.narrow {
+  stroke: var(--warning);
+}
+
+.missed {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 2.4;
+  pointer-events: none;
+}
+
+.mark {
+  fill: none;
+  stroke: var(--tip);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.markText {
+  fill: var(--tip);
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.bagua {
+  fill: none;
+  stroke: var(--tip);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  pointer-events: none;
+}
+
+.baguaText {
+  fill: var(--tip);
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* ---- selection ---- */
+
+.frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+
+.handle {
+  fill: var(--accent);
+  stroke: var(--on-accent);
+  stroke-width: 1.5;
+}
+
+.handleActive {
+  fill: var(--on-accent);
+  stroke: var(--accent);
+}
+
+.grab {
+  fill: transparent;
+  cursor: grab;
+}
+
+.wallHandle {
+  stroke: transparent;
+  fill: none;
+}
+
+.wallHandle:hover,
+.wallSelected {
+  stroke: var(--accent);
+}
+
+.measure {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.measureText {
+  fill: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.measureButton {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.guide {
+  stroke: var(--error);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.sketch {
+  fill: var(--accent);
+  fill-opacity: 0.3;
+  stroke: var(--ink);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.sketchOpen {
+  fill: none;
+}

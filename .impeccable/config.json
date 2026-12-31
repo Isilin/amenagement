@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-20T21:46:05.658Z",
+        "reason": "Segmented controls: buttons carry 10px padding inside a 2px track by design; #m3d is a centered message filling the whole 3D panel"
+      }
+    ]
+  }
+}

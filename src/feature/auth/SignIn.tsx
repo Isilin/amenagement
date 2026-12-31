@@ -1,0 +1,54 @@
+import styles from './SignIn.module.css';
+
+import { buttonClass } from '@/ui';
+
+const REASONS: Readonly<Record<string, string>> = {
+  denied: 'Cette adresse n’a pas accès à l’application.',
+  google: 'La connexion avec Google n’a pas abouti. Réessayez.',
+  config: 'La connexion avec Google n’est pas encore configurée.',
+};
+
+export const SignIn = ({ error }: { readonly error?: string }) => (
+  <main className={styles.page}>
+    <svg
+      viewBox="-24 -24 528 408"
+      className={styles.drawing}
+      aria-hidden="true"
+    >
+      <path className={styles.floor} d="M0 0H300V210H480V360H0Z" />
+      <path
+        className={styles.walls}
+        d="M90 0H0V360H60M140 360H480V320M480 240V210H300V120M300 40V0H210"
+      />
+      <path className={styles.thin} d="M90 -6H210M90 6H210M480 240V320" />
+      <path
+        className={styles.swing}
+        d="M60 360V280A80 80 0 01140 360M300 40H220A80 80 0 00300 120"
+      />
+      <rect
+        className={styles.sofa}
+        x="24"
+        y="96"
+        width="70"
+        height="150"
+        rx="6"
+      />
+      <path className={styles.seam} d="M46 96V246M46 146H94M46 196H94" />
+    </svg>
+    <div className={styles.text}>
+      <h1>Aménagement</h1>
+      <p>
+        Dessinez le plan de votre logement, placez-y vos meubles à leurs vraies
+        dimensions et visitez-le en 3D.
+      </p>
+      {error && (
+        <p className={styles.error} role="alert">
+          {REASONS[error] ?? REASONS.google}
+        </p>
+      )}
+      <a href="/api/auth/login" className={buttonClass({ variant: 'primary' })}>
+        Se connecter avec Google
+      </a>
+    </div>
+  </main>
+);

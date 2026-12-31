@@ -1,0 +1,199 @@
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'path';
+import { configDefaults, defineConfig, lazyPlugins } from 'vite-plus';
+
+// https://viteplus.dev/config/
+export default defineConfig({
+  // Pre-commit hook (.vite-hooks): formats and lints the staged files.
+  staged: {
+    '*': 'vp check --fix',
+  },
+  lint: {
+    plugins: ['oxc', 'typescript', 'unicorn', 'react', 'jsx-a11y'],
+    jsPlugins: [
+      '@tanstack/eslint-plugin-query',
+      {
+        name: 'vite-plus',
+        specifier: 'vite-plus/oxlint-plugin',
+      },
+    ],
+    categories: {
+      correctness: 'warn',
+    },
+    env: {
+      builtin: true,
+    },
+    ignorePatterns: [
+      'dist',
+      'dist-server',
+      'node_modules',
+      '**/*.d.ts',
+      'coverage',
+      '**/*.gen.ts',
+      'src/api/generated',
+      'ancien',
+      // Other checkouts of the project (git worktrees).
+      '.claude/**',
+      'test-results',
+      'playwright-report',
+    ],
+    rules: {
+      '@tanstack/query/exhaustive-deps': 'error',
+      '@tanstack/query/no-rest-destructuring': 'warn',
+      '@tanstack/query/stable-query-client': 'error',
+      '@tanstack/query/no-unstable-deps': 'error',
+      '@tanstack/query/infinite-query-property-order': 'error',
+      '@tanstack/query/no-void-query-fn': 'error',
+      '@tanstack/query/mutation-property-order': 'error',
+      'vite-plus/prefer-vite-plus-imports': 'error',
+    },
+    overrides: [
+      {
+        files: ['{src,api,server,scripts}/**/*.{ts,tsx,js,jsx}'],
+        rules: {
+          'no-console': 'warn',
+          'no-debugger': 'warn',
+          'react/react-in-jsx-scope': 'off',
+          'jsx-a11y/anchor-is-valid': 'warn',
+          'no-unused-vars': [
+            'warn',
+            {
+              vars: 'all',
+              args: 'after-used',
+              ignoreRestSiblings: true,
+              varsIgnorePattern: '^_',
+            },
+          ],
+          'react/rules-of-hooks': 'error',
+          'react/exhaustive-deps': 'warn',
+          'typescript/no-explicit-any': 'warn',
+          'typescript/explicit-module-boundary-types': 'off',
+          'typescript/consistent-type-imports': 'warn',
+          'typescript/consistent-type-definitions': ['warn', 'interface'],
+        },
+        env: {
+          es2026: true,
+          browser: true,
+          node: true,
+        },
+      },
+      {
+        files: ['*.config.js'],
+        rules: {
+          'no-console': 'off',
+        },
+        env: {
+          es2026: true,
+        },
+      },
+    ],
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+  },
+  fmt: {
+    semi: true,
+    singleQuote: true,
+    trailingComma: 'all',
+    printWidth: 80,
+    tabWidth: 2,
+    endOfLine: 'lf',
+    sortPackageJson: false,
+    // External packages, then relative imports, then the `@/`
+    // alias, a blank line between groups (former ESLint import/order).
+    sortImports: {
+      groups: [
+        ['builtin', 'external'],
+        ['parent', 'sibling', 'index', 'style'],
+        ['internal', 'subpath'],
+        'unknown',
+      ],
+      internalPattern: ['@/'],
+    },
+    ignorePatterns: [
+      'node_modules',
+      'dist',
+      'dist-server',
+      'coverage',
+      'public/assets',
+      '**/*.gen.ts',
+      'test-results',
+      'playwright-report',
+      // Written by release-please and drizzle-kit.
+      'src/api/generated/**',
+      'openapi.json',
+      'ancien/**',
+      'CHANGELOG.md',
+      '.release-please-manifest.json',
+      'server/db/migrations/meta/**',
+      // Vendored agent skills, and other checkouts (git worktrees).
+      '.github/skills/**',
+      '.impeccable/**',
+      '.claude/**',
+    ],
+  },
+  // `vp pack`: the Node server with its dependencies, so the Docker image
+  // needs no node_modules.
+  pack: {
+    entry: { index: 'server/node.ts' },
+    outDir: 'dist-server',
+    platform: 'node',
+    format: 'esm',
+    target: 'node26',
+    tsconfig: 'tsconfig.server.json',
+    sourcemap: true,
+    dts: false,
+    fixedExtension: false,
+    // Rolldown gives the bundled CommonJS dependencies their require().
+    deps: { alwaysBundle: [/./], onlyBundle: false },
+  },
+  plugins: lazyPlugins(() => [
+    tanstackRouter({
+      target: 'react',
+      autoCodeSplitting: true,
+    }),
+    react({ tsDecorators: true }),
+  ]),
+  resolve: {
+    alias: {
+      '@': path.resolve(import.meta.dirname, './src'),
+    },
+  },
+  server: {
+    proxy: {
+      '/api': {
+        // The local API (`pnpm dev:api`).
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:3001',
+        changeOrigin: false,
+      },
+    },
+  },
+  test: {
+    // .claude/worktrees holds other checkouts of the project.
+    exclude: [...configDefaults.exclude, '.claude/**', 'e2e/**'],
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              debugName: 'vendor-split',
+              name(id) {
+                if (!id.includes('node_modules')) return null;
+
+                if (id.includes('@tanstack')) return 'tanstack';
+                if (id.includes('@base-ui')) return 'base-ui';
+                if (id.includes('/three/')) return 'three';
+
+                return 'vendor';
+              },
+            },
+          ],
+        },
+      },
+    },
+  },
+});

@@ -1,0 +1,78 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr);
+  gap: clamp(24px, 6vw, 96px);
+  align-items: center;
+  max-width: 1160px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 32px clamp(20px, 5vw, 64px);
+}
+
+.drawing {
+  width: 100%;
+}
+
+.drawing * {
+  fill: none;
+  stroke: var(--ink);
+}
+
+.drawing .floor {
+  fill: var(--paper);
+  stroke: none;
+}
+
+.drawing .walls {
+  stroke-width: 16;
+  stroke-linecap: square;
+}
+
+.drawing .thin {
+  stroke-width: 2;
+}
+
+.drawing .seam {
+  stroke: var(--on-accent);
+  stroke-width: 2;
+}
+
+.drawing .swing {
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.drawing .sofa {
+  fill: var(--accent);
+  stroke: var(--on-accent);
+  stroke-width: 2;
+}
+
+.text {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.text h1 {
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.text p {
+  max-width: 44ch;
+  font-size: 17px;
+}
+
+.text .error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+}

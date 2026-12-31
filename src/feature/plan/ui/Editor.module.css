@@ -1,0 +1,157 @@
+.editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.header {
+  display: flex;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.name {
+  flex: 0 1 340px;
+}
+
+.name input {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+
+.name input:hover,
+.name input:focus {
+  border-color: var(--control);
+  background: var(--paper);
+}
+
+.status {
+  flex: 1;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.status[data-problem='true'] {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.tools {
+  display: flex;
+  margin-left: auto;
+}
+
+.wide {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  min-height: 0;
+}
+
+.narrow {
+  display: grid;
+  grid-template-rows: minmax(0, 58fr) minmax(0, 42fr);
+  min-height: 0;
+}
+
+.panel {
+  min-height: 0;
+  background: var(--panel);
+}
+
+.wide .panel:first-child {
+  border-right: 1px solid var(--line);
+}
+
+.wide .panel:last-child {
+  border-left: 1px solid var(--line);
+}
+
+.narrow .panel {
+  border-top: 1px solid var(--line);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  container: stage / inline-size;
+}
+
+.views {
+  display: grid;
+  min-height: 0;
+}
+
+.views[data-view='both'] {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.loading {
+  place-self: center;
+  color: var(--mute);
+}
+
+.banners {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  translate: -50%;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--on-accent);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+.banner span {
+  flex: 1 1 200px;
+}
+
+@media (max-width: 1100px) {
+  .wide {
+    grid-template-columns: 260px minmax(0, 1fr) 300px;
+  }
+}
+
+@media (max-width: 900px) {
+  .name {
+    flex: 1 1 0;
+  }
+
+  .name input {
+    font-size: 18px;
+  }
+
+  .status {
+    flex: 0 1 auto;
+  }
+
+  .views[data-view='both'] {
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}

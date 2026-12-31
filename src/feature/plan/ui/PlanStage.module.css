@@ -1,0 +1,69 @@
+.stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.plan {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drawing {
+  cursor: crosshair;
+}
+
+.compass {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+}
+
+.ruler {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.ruler i {
+  display: block;
+  height: 6px;
+  margin-bottom: 2px;
+  border: 2px solid var(--ink);
+  border-top: 0;
+}
+
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 160px);
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  translate: -50%;
+  pointer-events: none;
+}
