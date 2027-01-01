@@ -14,6 +14,7 @@ import type { PlanDocument } from '../feature/plan/plan.schema.js';
 export const session = pgTable('session', {
   tokenHash: text('token_hash').primaryKey(),
   email: text('email').notNull(),
+  /** Not used any more: it held the name given by Google. */
   name: text('name'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });

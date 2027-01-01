@@ -1,14 +1,57 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState, type SubmitEvent } from 'react';
+
 import styles from './SignIn.module.css';
 
-import { buttonClass } from '@/ui';
+import { isStatus } from '@/api/fetcher';
+import { useSignIn } from '@/api/generated/auth/auth';
+import { Button, Field, PasswordInput } from '@/ui';
 
-const REASONS: Readonly<Record<string, string>> = {
-  denied: 'Cette adresse n’a pas accès à l’application.',
-  google: 'La connexion avec Google n’a pas abouti. Réessayez.',
-  config: 'La connexion avec Google n’est pas encore configurée.',
+const reasonOf = (error: unknown) => {
+  if (isStatus(error, 401)) return 'Mot de passe incorrect.';
+  if (isStatus(error, 429)) return 'Trop d’essais. Réessayez dans 15 minutes.';
+  return 'Le serveur ne répond pas. Réessayez dans un instant.';
 };
 
-export const SignIn = ({ error }: { readonly error?: string }) => (
+const PasswordForm = () => {
+  const client = useQueryClient();
+  const [password, setPassword] = useState('');
+  const { mutate, error, isPending } = useSignIn({
+    // The page behind was refused: it asks again, now signed in.
+    mutation: { onSuccess: () => client.invalidateQueries() },
+  });
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    mutate({ data: { password } });
+  };
+  return (
+    <form className={styles.form} onSubmit={submit}>
+      <Field label="Mot de passe">
+        {(id) => (
+          <PasswordInput
+            id={id}
+            name="password"
+            autoComplete="current-password"
+            required
+            maxLength={200}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        )}
+      </Field>
+      {error !== null && (
+        <p className={styles.error} role="alert">
+          {reasonOf(error)}
+        </p>
+      )}
+      <Button type="submit" variant="primary" disabled={isPending}>
+        Se connecter
+      </Button>
+    </form>
+  );
+};
+
+export const SignIn = () => (
   <main className={styles.page}>
     <svg
       viewBox="-24 -24 528 408"
@@ -41,14 +84,7 @@ export const SignIn = ({ error }: { readonly error?: string }) => (
         Dessinez le plan de votre logement, placez-y vos meubles à leurs vraies
         dimensions et visitez-le en 3D.
       </p>
-      {error && (
-        <p className={styles.error} role="alert">
-          {REASONS[error] ?? REASONS.google}
-        </p>
-      )}
-      <a href="/api/auth/login" className={buttonClass({ variant: 'primary' })}>
-        Se connecter avec Google
-      </a>
+      <PasswordForm />
     </div>
   </main>
 );

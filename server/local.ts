@@ -3,29 +3,31 @@ import { mkdir } from 'node:fs/promises';
 
 import { createApp } from './app.js';
 import { checkDatabase } from './db/client.js';
+import { makeTries } from './feature/auth/password.js';
 import { makeSessions } from './feature/auth/session.js';
 import { makePlanRepo } from './feature/plan/plan.repo.js';
 import { makePgliteDb } from './testing/pglite.js';
 
 /**
  * API for local work and the end-to-end tests: Postgres runs in the process
- * (PGlite), and signing in asks nothing. Plans are kept in `.data/`, or in
+ * (PGlite), and the password is the one below. Plans are kept in `.data/`, or in
  * memory with DATA_DIR=memory. Never deployed.
  */
 const PORT = Number(process.env.PORT ?? 3001);
 const DATA_DIR = process.env.DATA_DIR ?? '.data/pg';
-const LOCAL_USER = 'local@amenagement.invalid';
+const account = {
+  email: 'local@amenagement.invalid',
+  password: 'amenagement',
+};
 
 if (DATA_DIR !== 'memory') await mkdir(DATA_DIR, { recursive: true });
 const { db } = await makePgliteDb(DATA_DIR === 'memory' ? undefined : DATA_DIR);
-const allowedEmails = new Set([LOCAL_USER]);
 
 const app = createApp({
-  google: null,
-  sessions: makeSessions(db, allowedEmails),
-  allowedEmails,
+  account,
+  sessions: makeSessions(db, account),
+  tries: makeTries(),
   origin: undefined,
-  localUser: LOCAL_USER,
   plansOf: (email) => makePlanRepo(db, email),
   checkDatabase: () => checkDatabase(db),
 });

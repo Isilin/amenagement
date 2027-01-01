@@ -32,7 +32,6 @@
     "@hono/zod-openapi": "^1.8.0",
     "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
-    "arctic": "^3.7.0",
     "drizzle-orm": "0.45.4",
     "hono": "^5.0.7",
     "pg": "8.23.1",

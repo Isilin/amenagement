@@ -4,8 +4,6 @@ import { createApp, openApiDocument, type Deps } from './app.js';
 
 // Only the description of the routes is read: no service is called.
 const app = createApp({
-  google: null,
-  allowedEmails: new Set(),
   origin: undefined,
 } as unknown as Deps);
 

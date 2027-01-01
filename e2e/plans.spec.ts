@@ -1,11 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** The local API signs everyone in with the same account. */
+const typePassword = async (page: Page, password: string) => {
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+};
+
+/** The password of the local API (server/local.ts). */
 const signIn = async (page: Page) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Se connecter avec Google' }).click();
+  await typePassword(page, 'amenagement');
   await expect(page.getByRole('heading', { name: 'Mes plans' })).toBeVisible();
 };
+
+test('only the password opens the app', async ({ page }) => {
+  await page.goto('/');
+  await typePassword(page, 'autre chose');
+  await expect(page.getByRole('alert')).toHaveText('Mot de passe incorrect.');
+  await typePassword(page, 'amenagement');
+  await expect(page.getByRole('heading', { name: 'Mes plans' })).toBeVisible();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByLabel('Mot de passe')).toBeVisible();
+});
 
 const openNewPlan = async (page: Page) => {
   await signIn(page);

@@ -141,6 +141,17 @@ export const TextInput = ({
   );
 };
 
+export const PasswordInput = ({
+  className = '',
+  ...props
+}: ComponentProps<'input'>) => (
+  <input
+    {...props}
+    type="password"
+    className={`${styles.input} ${className}`}
+  />
+);
+
 export const SelectField = <T extends string>({
   label,
   value,

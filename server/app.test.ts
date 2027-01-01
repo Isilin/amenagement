@@ -9,14 +9,16 @@ import {
 
 import { createApp, type Deps } from './app.js';
 import { plan, session } from './db/schema.js';
-import type { GoogleProfile } from './feature/auth/google.js';
+import { makeTries } from './feature/auth/password.js';
 import { makeSessions } from './feature/auth/session.js';
 import { makePlanRepo } from './feature/plan/plan.repo.js';
+import { readAccount } from './platform/config.js';
 import { makePgliteDb } from './testing/pglite.js';
 
 const ORIGIN = 'https://plan.test';
 const ANNE = 'anne@example.com';
 const BOB = 'bob@example.com';
+const PASSWORD = 'correct horse battery';
 
 const document = {
   version: 2,
@@ -40,30 +42,25 @@ const document = {
 };
 
 let database: Awaited<ReturnType<typeof makePgliteDb>>;
-/** What the fake Google answers. */
-let profile: GoogleProfile;
 
-const appWith = (more: Partial<Deps> = {}, allowed = new Set([ANNE, BOB])) =>
-  createApp({
-    google: {
-      authorizationUrl: (redirectUri, state) =>
-        new URL(
-          `https://google.test/auth?${new URLSearchParams({ redirectUri, state }).toString()}`,
-        ),
-      exchange: async (_redirectUri, code) => {
-        if (code !== 'good') throw new Error('bad code');
-        return profile;
-      },
-    },
-    sessions: makeSessions(database.db, allowed),
-    allowedEmails: allowed,
+const appOf = (
+  email: string,
+  more: Partial<Deps> = {},
+  password = PASSWORD,
+) => {
+  const account = { email, password };
+  return createApp({
+    account,
+    sessions: makeSessions(database.db, account),
+    tries: makeTries(),
     origin: ORIGIN,
-    plansOf: (email) => makePlanRepo(database.db, email),
+    plansOf: (owner) => makePlanRepo(database.db, owner),
     checkDatabase: async () => {},
     ...more,
   });
+};
 
-type App = ReturnType<typeof appWith>;
+type App = ReturnType<typeof appOf>;
 
 const cookiesOf = (response: Response) =>
   response.headers
@@ -72,18 +69,16 @@ const cookiesOf = (response: Response) =>
     .filter((cookie) => !cookie.endsWith('='))
     .join('; ');
 
-/** Goes through Google, and returns the answer of the callback. */
-const callback = async (app: App, code = 'good', state?: string) => {
-  const login = await app.request(`${ORIGIN}/api/auth/login`);
-  const google = new URL(login.headers.get('location')!);
-  const query = new URLSearchParams({
-    code,
-    state: state ?? google.searchParams.get('state')!,
+const login = (app: App, password: string, address = '203.0.113.1') =>
+  app.request(`${ORIGIN}/api/auth/login`, {
+    method: 'POST',
+    headers: {
+      origin: ORIGIN,
+      'content-type': 'application/json',
+      'x-forwarded-for': address,
+    },
+    body: JSON.stringify({ password }),
   });
-  return app.request(`${ORIGIN}/api/auth/callback/google?${query.toString()}`, {
-    headers: { cookie: cookiesOf(login) },
-  });
-};
 
 /** Calls the API with the cookies of someone. */
 const callWith =
@@ -99,13 +94,9 @@ const callWith =
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
 
-const sessionOf = async (app: App, email: string) => {
-  profile = { email, email_verified: true, name: 'Test' };
-  return cookiesOf(await callback(app));
-};
-
-const signIn = async (app: App, email: string) =>
-  callWith(app, await sessionOf(app, email));
+/** The app of someone, signed in. */
+const signedInto = async (app: App) =>
+  callWith(app, cookiesOf(await login(app, PASSWORD)));
 
 const read = async (response: Response) =>
   (await response.json()) as { id: string; revision: number };
@@ -121,68 +112,82 @@ beforeEach(async () => {
 
 describe('health', () => {
   it('answers 503 when the database is unreachable', async () => {
-    const down = appWith({
+    const down = appOf(ANNE, {
       checkDatabase: () => Promise.reject(new Error('down')),
     });
     expect((await down.request('/api/health')).status).toBe(503);
-    expect((await appWith().request('/api/health')).status).toBe(200);
+    expect((await appOf(ANNE).request('/api/health')).status).toBe(200);
   });
 });
 
 describe('sign-in', () => {
-  it('lets a known address in, and out', async () => {
-    const app = appWith();
-    const call = await signIn(app, 'Anne@Example.com');
+  it('opens with the password, and closes', async () => {
+    const call = await signedInto(appOf(ANNE));
     const me = await call('GET', '/auth/me');
-    expect(await me.json()).toEqual({ email: ANNE, name: 'Test' });
+    expect(await me.json()).toEqual({ email: ANNE });
     expect((await call('POST', '/auth/logout')).status).toBe(204);
     expect((await call('GET', '/auth/me')).status).toBe(401);
   });
 
-  it('refuses other addresses, and unverified ones', async () => {
-    const app = appWith();
-    for (const other of [
-      { email: 'eve@example.com', email_verified: true },
-      { email: ANNE, email_verified: false },
-      { email: ANNE },
-    ]) {
-      profile = other;
-      const response = await callback(app);
-      expect(response.headers.get('location')).toBe('/?erreur=denied');
+  it('refuses another password', async () => {
+    const app = appOf(ANNE);
+    for (const wrong of ['x', PASSWORD.toUpperCase(), `${PASSWORD} `]) {
+      const response = await login(app, wrong);
+      expect(response.status).toBe(401);
       expect(cookiesOf(response)).toBe('');
+    }
+    expect((await login(app, '')).status).toBe(400);
+  });
+
+  it('blocks an address after five wrong passwords, for 15 minutes', async () => {
+    let now = 0;
+    const app = appOf(ANNE, { tries: makeTries(() => now) });
+    for (let i = 0; i < 5; i++) {
+      expect((await login(app, 'wrong')).status).toBe(401);
+    }
+    expect((await login(app, PASSWORD)).status).toBe(429);
+    // The first entries of the header come from the visitor: not trusted.
+    expect((await login(app, PASSWORD, '8.8.8.8, 203.0.113.1')).status).toBe(
+      429,
+    );
+    expect((await login(app, PASSWORD, '203.0.113.2')).status).toBe(200);
+    now = 15 * 60 * 1000;
+    expect((await login(app, PASSWORD)).status).toBe(200);
+  });
+
+  it('forgets the wrong tries once signed in', async () => {
+    const app = appOf(ANNE);
+    for (let i = 0; i < 12; i++) {
+      const good = i % 4 === 3;
+      const response = await login(app, good ? PASSWORD : 'wrong');
+      expect(response.status).toBe(good ? 200 : 401);
     }
   });
 
-  it('refuses a callback that did not start here', async () => {
-    const app = appWith();
-    profile = { email: ANNE, email_verified: true };
-    const forged = await callback(app, 'good', 'other');
-    expect(forged.headers.get('location')).toBe('/?erreur=google');
-    const refused = await callback(app, 'bad');
-    expect(refused.headers.get('location')).toBe('/?erreur=google');
-  });
-
-  it('signs out an address taken off the list', async () => {
-    const cookie = await sessionOf(appWith(), ANNE);
+  it('signs every device out when the password changes', async () => {
+    const cookie = cookiesOf(await login(appOf(ANNE), PASSWORD));
     const me = (app: App) => callWith(app, cookie)('GET', '/auth/me');
-    expect((await me(appWith())).status).toBe(200);
-    expect((await me(appWith({}, new Set([BOB])))).status).toBe(401);
+    expect((await me(appOf(ANNE))).status).toBe(200);
+    expect((await me(appOf(ANNE, {}, 'another long one'))).status).toBe(401);
   });
 
-  it('says when Google is not configured', async () => {
-    const response = await appWith({ google: null }).request('/api/auth/login');
-    expect(response.headers.get('location')).toBe('/?erreur=config');
+  it('does not start without a real password', () => {
+    const env = { APP_OWNER: ' Anne@Example.com ', APP_PASSWORD: PASSWORD };
+    expect(readAccount(env)).toEqual({ email: ANNE, password: PASSWORD });
+    expect(() => readAccount({ ...env, APP_PASSWORD: '' })).toThrow();
+    expect(() => readAccount({ ...env, APP_PASSWORD: 'short' })).toThrow();
+    expect(() => readAccount({ ...env, APP_OWNER: undefined })).toThrow();
   });
 });
 
 describe('plans', () => {
   it('needs a session', async () => {
-    const response = await appWith().request('/api/plans');
+    const response = await appOf(ANNE).request('/api/plans');
     expect(response.status).toBe(401);
   });
 
   it('creates, lists, saves and deletes', async () => {
-    const call = await signIn(appWith(), ANNE);
+    const call = await signedInto(appOf(ANNE));
     const created = await call('POST', '/plans', {
       name: 'Chez moi',
       document,
@@ -215,7 +220,7 @@ describe('plans', () => {
   });
 
   it('does not overwrite a newer version', async () => {
-    const call = await signIn(appWith(), ANNE);
+    const call = await signedInto(appOf(ANNE));
     const { id, revision } = await read(
       await call('POST', '/plans', { name: 'Chez moi', document }),
     );
@@ -232,12 +237,11 @@ describe('plans', () => {
   });
 
   it('hides the plans of other people', async () => {
-    const app = appWith();
-    const anne = await signIn(app, ANNE);
+    const anne = await signedInto(appOf(ANNE));
     const { id, revision } = await read(
       await anne('POST', '/plans', { name: 'Chez Anne', document }),
     );
-    const bob = await signIn(app, BOB);
+    const bob = await signedInto(appOf(BOB));
     expect(await (await bob('GET', '/plans')).json()).toEqual([]);
     for (const response of [
       await bob('GET', `/plans/${id}`),
@@ -250,7 +254,7 @@ describe('plans', () => {
   });
 
   it('refuses what is not a plan', async () => {
-    const call = await signIn(appWith(), ANNE);
+    const call = await signedInto(appOf(ANNE));
     for (const body of [
       {},
       { name: '', document },
@@ -268,8 +272,7 @@ describe('plans', () => {
   });
 
   it('refuses a call from another site', async () => {
-    const app = appWith();
-    await signIn(app, ANNE);
+    const app = appOf(ANNE);
     const response = await app.request(`${ORIGIN}/api/auth/logout`, {
       method: 'POST',
       headers: {
