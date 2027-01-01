@@ -7,6 +7,4 @@
 
 export interface Me {
   email: string;
-  /** @nullable */
-  name: string | null;
 }

@@ -1,3 +1,5 @@
+import type { Account } from '../feature/auth/session.js';
+
 export type Env = Readonly<Record<string, string | undefined>>;
 
 const required = (env: Env, name: string): string => {
@@ -28,34 +30,19 @@ export const readDatabaseUrl = (env: Env = process.env): string => {
   return value;
 };
 
-export interface GoogleConfig {
-  readonly clientId: string;
-  readonly clientSecret: string;
-}
+const MIN_PASSWORD = 12;
 
 /**
- * Google sign-in (AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET). Null without an id:
- * the app still serves, sign-in answers that it is not configured.
+ * The one account: APP_PASSWORD opens the app, whose plans belong to
+ * APP_OWNER. Checked at startup: the app never serves without a password.
  */
-export const readGoogleConfig = (
-  env: Env = process.env,
-): GoogleConfig | null => {
-  const clientId = env.AUTH_GOOGLE_ID;
-  return clientId
-    ? { clientId, clientSecret: required(env, 'AUTH_GOOGLE_SECRET') }
-    : null;
+export const readAccount = (env: Env = process.env): Account => {
+  const password = required(env, 'APP_PASSWORD');
+  if (password.length < MIN_PASSWORD) {
+    throw new Error(`APP_PASSWORD needs at least ${MIN_PASSWORD} characters`);
+  }
+  return { email: required(env, 'APP_OWNER').trim().toLowerCase(), password };
 };
-
-/** ALLOWED_EMAILS: the only addresses that may sign in, comma separated. */
-export const readAllowedEmails = (
-  env: Env = process.env,
-): ReadonlySet<string> =>
-  new Set(
-    (env.ALLOWED_EMAILS ?? '')
-      .split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
-  );
 
 /** Public origin (APP_ORIGIN); the origin of each request without it. */
 export const readOrigin = (env: Env = process.env): string | undefined =>

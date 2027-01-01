@@ -7,6 +7,7 @@ export {
   FieldRow,
   NumberField,
   NumberInput,
+  PasswordInput,
   SelectField,
   TextInput,
 } from './Field';

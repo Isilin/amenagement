@@ -7,15 +7,10 @@ import { join } from 'node:path';
 
 import { createApp } from './app.js';
 import { checkDatabase, makeNodeDb, migrateDatabase } from './db/client.js';
-import { makeGoogle } from './feature/auth/google.js';
+import { makeTries } from './feature/auth/password.js';
 import { makeSessions } from './feature/auth/session.js';
 import { makePlanRepo } from './feature/plan/plan.repo.js';
-import {
-  readAllowedEmails,
-  readDatabaseUrl,
-  readGoogleConfig,
-  readOrigin,
-} from './platform/config.js';
+import { readAccount, readDatabaseUrl, readOrigin } from './platform/config.js';
 
 /**
  * Server of the container (forge): the API under /api, and the built front
@@ -25,6 +20,7 @@ const PORT = Number(process.env.PORT ?? 3000);
 const STATIC_ROOT = process.env.STATIC_ROOT ?? './dist';
 
 const url = readDatabaseUrl();
+const account = readAccount();
 
 // Set in the Docker image: pending migrations are applied before serving.
 if (process.env.DB_MIGRATE === '1') {
@@ -41,8 +37,6 @@ if (process.env.DB_MIGRATE === '1') {
 }
 
 const db = makeNodeDb(url);
-const google = readGoogleConfig();
-const allowedEmails = readAllowedEmails();
 
 const indexHtml = await readFile(join(STATIC_ROOT, 'index.html'), 'utf8').catch(
   () => null,
@@ -53,9 +47,9 @@ app.use('*', secureHeaders());
 app.route(
   '/',
   createApp({
-    google: google && makeGoogle(google),
-    sessions: makeSessions(db, allowedEmails),
-    allowedEmails,
+    account,
+    sessions: makeSessions(db, account),
+    tries: makeTries(),
     origin: readOrigin(),
     plansOf: (email) => makePlanRepo(db, email),
     checkDatabase: () => checkDatabase(db),

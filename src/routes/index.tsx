@@ -6,7 +6,6 @@ import { PlanList } from '@/feature/plan';
 import { Button, Message } from '@/ui';
 
 const Home = () => {
-  const { erreur } = Route.useSearch();
   const { data: user, isPending, isError, refetch } = useQuery(sessionQuery);
   if (isPending) return null;
   if (isError) {
@@ -17,12 +16,7 @@ const Home = () => {
       />
     );
   }
-  return user ? <PlanList email={user.email} /> : <SignIn error={erreur} />;
+  return user ? <PlanList email={user.email} /> : <SignIn />;
 };
 
-export const Route = createFileRoute('/')({
-  // Why signing in failed, set by the server.
-  validateSearch: ({ erreur }: Record<string, unknown>): { erreur?: string } =>
-    typeof erreur === 'string' ? { erreur } : {},
-  component: Home,
-});
+export const Route = createFileRoute('/')({ component: Home });

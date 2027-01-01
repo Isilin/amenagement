@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 
+export * from './credentials';
 export * from './error';
 export * from './health';
 export * from './healthStatus';

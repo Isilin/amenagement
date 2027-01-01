@@ -140,10 +140,7 @@ const Conflict = ({ settle }: { readonly settle: Autosave['settle'] }) => {
           Votre session a expiré. Vos modifications restent dans ce navigateur
           et partiront après la connexion.
         </span>
-        {/* oxlint-disable-next-line react/no-unknown-property -- plain link */}
-        <a className={buttonClass()} href="/api/auth/login">
-          Se reconnecter
-        </a>
+        <Button onClick={() => window.location.reload()}>Se reconnecter</Button>
       </div>
     );
   }
